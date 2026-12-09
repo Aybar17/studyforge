@@ -110,7 +110,7 @@ studyforge quiz ruta/a/boveda -n 15          # modo examen (q para salir)
 studyforge stats                             # aciertos, pendientes, próximos 7 días
 ```
 
-Opciones útiles: `flashcards --formato apkg|csv|ambos --ejemplos --demostraciones`; `quiz --todas --semilla N --db ruta.db`. La base de datos por defecto es `~/.studyforge/studyforge.db`.
+Opciones útiles: `flashcards --formato apkg|csv|ambos --ejemplos --demostraciones`; `quiz --todas --nuevas N --semilla N --db ruta.db` (`--nuevas` limita las tarjetas nunca estudiadas por día). La base de datos por defecto es `~/.studyforge/studyforge.db`.
 
 `--avisos` señala callouts con tipo desconocido, preguntas `P:` sin `R:`, bloques etiquetados vacíos y vallas de código o `$$` sin cerrar; con `--estricto` termina con código 1 si encuentra alguno, útil para revisar una bóveda en CI.
 

@@ -95,6 +95,11 @@ class StoredCard:
     state: SM2State
     due: date
 
+    @property
+    def is_new(self) -> bool:
+        """Nunca respondida: cualquier respuesta deja un intervalo de al menos 1 día."""
+        return self.state.interval == 0
+
 
 class QuizStore:
     def __init__(self, path: str | Path = ":memory:"):
@@ -177,7 +182,8 @@ class QuizStore:
                 "INSERT INTO reviews (card_id, reviewed, quality, correct, interval, easiness) VALUES (?,?,?,?,?,?)",
                 (
                     card_id,
-                    datetime.now().isoformat(timespec="seconds"),
+                    # la fecha del repaso es `today` (inyectable en tests), con la hora real
+                    datetime.combine(today, datetime.now().time()).isoformat(timespec="seconds"),
                     quality,
                     int(quality >= 3),
                     new.interval,
@@ -185,6 +191,14 @@ class QuizStore:
                 ),
             )
         return new
+
+    def new_studied_on(self, day: date) -> int:
+        """Tarjetas cuya primera respuesta fue el día `day`."""
+        return self.conn.execute(
+            "SELECT COUNT(*) FROM (SELECT card_id, MIN(reviewed) AS first FROM reviews GROUP BY card_id) "
+            "WHERE substr(first, 1, 10) = ?",
+            (day.isoformat(),),
+        ).fetchone()[0]
 
     # -- estadísticas ------------------------------------------------------ #
     def stats(self, today: date | None = None) -> dict:
@@ -290,13 +304,25 @@ class QuizSession:
         self.rng = rng or random.Random()
         self.today = today or date.today()
 
-    def pick(self, n: int, ids: set[str] | None = None, cram: bool = False) -> list[StoredCard]:
-        """Tarjetas vencidas al azar; con `cram`, completa con no vencidas."""
+    def pick(
+        self, n: int, ids: set[str] | None = None, cram: bool = False, max_new: int | None = None
+    ) -> list[StoredCard]:
+        """Tarjetas vencidas al azar; con `cram`, completa con no vencidas.
+
+        `max_new` limita las tarjetas nunca estudiadas por día, contando las que ya
+        se estudiaron por primera vez hoy en sesiones anteriores.
+        """
         due = self.store.due(self.today, ids)
+        if max_new is not None:
+            allowed = max(0, max_new - self.store.new_studied_on(self.today))
+            new = [c for c in due if c.is_new]
+            self.rng.shuffle(new)
+            due = [c for c in due if not c.is_new] + new[:allowed]
         self.rng.shuffle(due)
         chosen = due[:n]
         if cram and len(chosen) < n:
-            rest = [c for c in self.store.all(ids) if c.id not in {x.id for x in chosen}]
+            taken = {x.id for x in chosen}
+            rest = [c for c in self.store.all(ids) if c.id not in taken and not (max_new is not None and c.is_new)]
             self.rng.shuffle(rest)
             chosen += rest[: n - len(chosen)]
         return chosen

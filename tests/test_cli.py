@@ -91,3 +91,13 @@ class TestCLICasosLimite:
         r = self.runner.invoke(app, ["flashcards", str(EJEMPLO), "-o", str(tmp_path), "-f", "csv"])
         assert r.exit_code == 0, r.output
         assert list(tmp_path.glob("*.csv")) and not list(tmp_path.glob("*.apkg"))
+
+
+def test_quiz_opcion_nuevas(tmp_path):
+    db = tmp_path / "s.db"
+    args = ["quiz", str(EJEMPLO), "--db", str(db), "-n", "10", "--nuevas", "1"]
+    r = CliRunner().invoke(app, args, input="\n5\n" * 10)
+    assert r.exit_code == 0, r.output
+    assert "1/1" in r.output
+    r = CliRunner().invoke(app, args)
+    assert "No tienes tarjetas pendientes" in r.output
