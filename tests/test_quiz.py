@@ -84,3 +84,50 @@ class TestQuiz:
     def test_html_to_terminal(self):
         out = html_to_terminal(r"¿Qué es <b>x</b>?<br>\(a &lt; b\)")
         assert "[bold]x[/bold]" in out and "$a < b$" in out
+
+
+class TestLimiteNuevas:
+    @staticmethod
+    def _store(n: int = 10) -> tuple[QuizStore, list[Card]]:
+        store = QuizStore()
+        cards = [Card(front=f"P{i}", back=f"R{i}", kind="question", source="n.md") for i in range(n)]
+        store.sync(cards, HOY)
+        return store, cards
+
+    def test_tarjeta_nueva_hasta_primera_respuesta(self):
+        store, cards = self._store(1)
+        assert store.get(cards[0].id).is_new
+        store.record(cards[0].id, 0, HOY)
+        assert not store.get(cards[0].id).is_new
+
+    def test_limita_nuevas(self):
+        store, _ = self._store()
+        session = QuizSession(store, rng=random.Random(0), today=HOY)
+        assert len(session.pick(10, max_new=3)) == 3
+        assert len(session.pick(10, max_new=0)) == 0
+        assert len(session.pick(10)) == 10
+
+    def test_repasos_no_cuentan_como_nuevas(self):
+        store, cards = self._store()
+        ayer = HOY - timedelta(days=1)
+        for c in cards[:4]:
+            store.record(c.id, 0, ayer)  # falladas ayer: vencen hoy, ya no son nuevas
+        session = QuizSession(store, rng=random.Random(0), today=HOY)
+        chosen = session.pick(10, max_new=2)
+        assert sum(c.is_new for c in chosen) == 2
+        assert len(chosen) == 6
+
+    def test_el_limite_es_diario(self):
+        store, cards = self._store()
+        for c in cards[:2]:
+            store.record(c.id, 5, HOY)
+        assert store.new_studied_on(HOY) == 2
+        session = QuizSession(store, rng=random.Random(0), today=HOY)
+        assert len(session.pick(10, max_new=3)) == 1
+        manana = QuizSession(store, rng=random.Random(0), today=HOY + timedelta(days=1))
+        assert sum(c.is_new for c in manana.pick(10, max_new=3)) == 3
+
+    def test_cram_respeta_el_limite(self):
+        store, _ = self._store()
+        session = QuizSession(store, rng=random.Random(0), today=HOY)
+        assert len(session.pick(10, cram=True, max_new=3)) == 3
