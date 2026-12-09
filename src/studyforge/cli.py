@@ -187,6 +187,9 @@ def quiz(
     ),
     semilla: Optional[int] = typer.Option(None, "--semilla", help="Semilla para repetir el orden."),
     ejemplos: bool = typer.Option(False, "--ejemplos", help="Incluye ejemplos como preguntas."),
+    nuevas: Optional[int] = typer.Option(
+        None, "--nuevas", min=0, help="Máximo de tarjetas nunca estudiadas por día (por defecto, sin límite)."
+    ),
 ):
     """Modo examen: preguntas aleatorias de tus apuntes con repetición espaciada (SM-2)."""
     notes = _load(path, excluir)
@@ -197,7 +200,7 @@ def quiz(
         if new:
             console.print(f"[dim]{new} tarjetas nuevas añadidas a la base de datos.[/dim]")
         session = QuizSession(store, console=console, rng=random.Random(semilla))
-        chosen = session.pick(n, ids={c.id for c in cards}, cram=todas)
+        chosen = session.pick(n, ids={c.id for c in cards}, cram=todas, max_new=nuevas)
         if not chosen:
             console.print(
                 "[green]No tienes tarjetas pendientes hoy.[/green] Usa [bold]--todas[/bold] para repasar igualmente."
