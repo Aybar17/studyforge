@@ -68,6 +68,7 @@ Con $q < 3$ la tarjeta vuelve al día siguiente y las repeticiones se reinician.
 | Módulo | Responsabilidad | Depende de |
 |---|---|---|
 | `parser.py` | Markdown → `Note` con `Block`, fórmulas y código | stdlib |
+| `avisos.py` | Construcciones que el parser ignora, con línea | `parser` |
 | `anki_exporter.py` | `Block` → `Card` (HTML + MathJax), `.apkg` y `.csv` | `parser`, `genanki` |
 | `quiz_engine.py` | SM-2, persistencia SQLite, sesión interactiva | `anki_exporter.Card`, `rich` |
 | `cli.py` | Comandos y presentación | todos |
@@ -104,9 +105,12 @@ Otros comandos:
 
 ```bash
 studyforge parse ruta/a/boveda --detalle     # resumen por archivo y bloques detectados
+studyforge parse ruta/a/boveda --avisos      # lo que el parser ignora, con archivo y línea
 studyforge quiz ruta/a/boveda -n 15          # modo examen (q para salir)
 studyforge stats                             # aciertos, pendientes, próximos 7 días
 ```
+
+`--avisos` señala callouts con tipo desconocido, preguntas `P:` sin `R:`, bloques etiquetados vacíos y vallas de código o `$$` sin cerrar; con `--estricto` termina con código 1 si encuentra alguno, útil para revisar una bóveda en CI.
 
 Opciones útiles: `flashcards --formato apkg|csv|ambos --ejemplos --demostraciones`; `quiz --todas --semilla N --db ruta.db`. La base de datos por defecto es `~/.studyforge/studyforge.db`.
 
