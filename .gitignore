@@ -1,0 +1,15 @@
+# Entornos y cachés
+.venv/
+__pycache__/
+*.egg-info/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Salidas generadas por la CLI y bases de datos locales
+salida/
+*.db
+
+# Notas de trabajo locales
+GITHUB_MANAGEMENT_PLAN.md
