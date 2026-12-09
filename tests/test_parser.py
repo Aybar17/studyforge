@@ -14,6 +14,8 @@ from studyforge.parser import (
     parse_file,
     parse_path,
     parse_text,
+    restore,
+    tokenize,
 )
 
 EJEMPLO = Path(__file__).parent.parent / "ejemplos" / "calculo-limites.md"
@@ -188,3 +190,12 @@ def test_excluir_por_patron(tmp_path):
     assert [Path(n.path).name for n in notes] == ["Concepto.md"]
     # un archivo pasado directamente no se excluye
     assert len(parse_path(tmp_path / "Cálculo I - Historial.md", ("*historial*",))) == 1
+
+
+def test_codigo_dentro_de_formula_display_se_restaura():
+    # Regresión: el código en línea se tokenizaba antes que $$...$$ y quedaba un marcador.
+    text = "$$`a`$$"
+    masked, segments = tokenize(text)
+    assert restore(masked, segments) == text
+    assert extract_math(text)[0].content == "`a`"
+    assert latex_to_mathjax(text) == r"\[`a`\]"

@@ -138,9 +138,14 @@ def tokenize(text: str) -> tuple[str, list[_Segment]]:
 def restore(text: str, segments: list[_Segment], render=None) -> str:
     """Deshace tokenize(); `render(segment)` permite transformar cada segmento."""
     render = render or (lambda s: s.raw)
-    # Los segmentos pueden contener marcadores anidados (p. ej. código dentro de $$)
-    # sólo si se tokenizó en otro orden; aquí basta una pasada.
-    return _PLACEHOLDER_RE.sub(lambda m: render(segments[int(m.group(1))]), text)
+    # Un segmento puede contener marcadores de otros tokenizados antes
+    # (p. ej. código en línea dentro de $$...$$): se sustituye hasta que no queden.
+    for _ in range(len(segments) + 1):
+        new = _PLACEHOLDER_RE.sub(lambda m: render(segments[int(m.group(1))]), text)
+        if new == text:
+            break
+        text = new
+    return text
 
 
 def extract_math(text: str) -> list[MathSpan]:
@@ -150,7 +155,7 @@ def extract_math(text: str) -> list[MathSpan]:
     for m in _PLACEHOLDER_RE.finditer(masked):
         seg = segments[int(m.group(1))]
         if seg.kind in ("display", "inline"):
-            out.append(MathSpan(seg.body.strip(), seg.kind == "display"))
+            out.append(MathSpan(restore(seg.body, segments).strip(), seg.kind == "display"))
     return out
 
 
