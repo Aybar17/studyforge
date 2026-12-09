@@ -1,6 +1,6 @@
 # ADR 0002: SM-2 y SQLite para el quiz
 
-- Estado: propuesto
+- Estado: aceptado
 - Fecha: 9/12/2026
 
 ## Contexto

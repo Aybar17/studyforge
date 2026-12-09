@@ -1,6 +1,6 @@
 # ADR 0001: parser por líneas con tokenización previa
 
-- Estado: propuesto
+- Estado: aceptado
 - Fecha: 9/12/2026
 
 ## Contexto

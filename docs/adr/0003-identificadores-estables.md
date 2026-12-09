@@ -1,6 +1,6 @@
 # ADR 0003: identificadores estables de tarjeta
 
-- Estado: propuesto
+- Estado: aceptado
 - Fecha: 9/12/2026
 
 ## Contexto
