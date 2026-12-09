@@ -16,6 +16,7 @@ from rich.tree import Tree
 
 from . import __version__
 from .anki_exporter import DEFAULT_KINDS, KIND_LABEL, export_apkg, export_csv, notes_to_cards
+from .avisos import CODIGOS, revisar_path
 from .parser import parse_path
 from .quiz_engine import QuizSession, QuizStore, default_db_path
 
@@ -98,6 +99,10 @@ def parse(
     path: list[Path] = PathArg,
     excluir: list[str] = ExcludeOpt,
     detalle: bool = typer.Option(False, "--detalle", "-d", help="Muestra cada bloque detectado."),
+    avisos: bool = typer.Option(
+        False, "--avisos", "-a", help="Lista lo que el parser ignora: callouts desconocidos, preguntas sin respuesta…"
+    ),
+    estricto: bool = typer.Option(False, "--estricto", help="Con --avisos, termina con código 1 si hay alguno."),
 ):
     """Analiza los apuntes y resume definiciones, teoremas, ejemplos, preguntas, fórmulas y código."""
     notes = _load(path, excluir)
@@ -136,6 +141,24 @@ def parse(
                 if b.proof:
                     node.add("[dim]+ demostración[/dim]")
             console.print(tree)
+
+    if avisos:
+        encontrados = [a for p in path for a in revisar_path(p, tuple(excluir or ()))]
+        if not encontrados:
+            console.print("[green]Sin avisos.[/green]")
+            return
+        tabla = Table(title=f"Avisos ({len(encontrados)})", header_style="bold")
+        tabla.add_column("Archivo")
+        tabla.add_column("Línea", justify="right")
+        tabla.add_column("Tipo", style="yellow")
+        tabla.add_column("Detalle")
+        for a in encontrados:
+            tabla.add_row(escape(Path(a.path).name), str(a.line), a.codigo, escape(a.mensaje))
+        console.print(tabla)
+        for codigo in sorted({a.codigo for a in encontrados}):
+            console.print(f"[dim]{codigo}: {CODIGOS[codigo]}[/dim]")
+        if estricto:
+            raise typer.Exit(1)
 
 
 @app.command()
